@@ -2,6 +2,7 @@ const express = require("express");
 
 const keccak256 = require("ethereum-cryptography/keccak.js").keccak256;
 const secp256k1 = require("ethereum-cryptography/secp256k1").secp256k1;
+const { utf8ToBytes } = require("ethereum-cryptography/utils");
 
 const app = express();
 const cors = require("cors");
@@ -23,13 +24,15 @@ app.get("/balance/:address", (req, res) => {
 });
 
 app.post("/send", (req, res) => {
-  const transaction = req.body;
-  console.log(transaction);
+  const { sender, recipient, amount, hexSign } = req.body;
+  console.log({ sender, recipient, amount, hexSign });
 
-  const { sender, recipient, amount, hexSign } = transaction;
-  const senderHash = keccak256(Uint8Array.from(sender));
+  const TransactionData = { sender, recipient, amount };
 
-  const isSigned = secp256k1.verify(hexSign, senderHash, sender);
+  const OrderData = JSON.stringify(TransactionData);
+  const Hash = keccak256(utf8ToBytes(OrderData));
+
+  const isSigned = secp256k1.verify(hexSign, Hash, sender);
   console.log("Is signed: ", isSigned);
 
   if (isSigned) {

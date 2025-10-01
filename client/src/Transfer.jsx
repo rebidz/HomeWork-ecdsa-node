@@ -2,8 +2,9 @@ import { useState } from "react";
 import server from "./server";
 import { keccak256 } from "ethereum-cryptography/keccak.js"
 import * as secp from "ethereum-cryptography/secp256k1";
+import { utf8ToBytes } from "ethereum-cryptography/utils";
 
-function Transfer({ address, setBalance, privateKey, setPrivateKey }) {
+function Transfer({ address, setBalance, privateKey }) {
   const [sendAmount, setSendAmount] = useState("");
   const [recipient, setRecipient] = useState("");
 
@@ -11,14 +12,18 @@ function Transfer({ address, setBalance, privateKey, setPrivateKey }) {
 
   async function transfer(evt) {
     evt.preventDefault();
-    const senderHash = keccak256(Uint8Array.from(address));
-    const signature = secp.secp256k1.sign(senderHash, privateKey);
-    const transaction = {
+    const TransactionData = {
       sender: address,
-      amount: parseInt(sendAmount),
       recipient: recipient,
-      hexSign: signature.toCompactHex()
-    }
+      amount: parseInt(sendAmount),
+    };
+    const OrderData = JSON.stringify(TransactionData);
+    const Hash = keccak256(utf8ToBytes(OrderData));
+    const signature = secp.secp256k1.sign(Hash, privateKey);
+    const transaction = {
+      ...TransactionData,
+      hexSign: signature.toCompactHex(),
+    };
     console.log("trx: ", transaction);
 
     try {
